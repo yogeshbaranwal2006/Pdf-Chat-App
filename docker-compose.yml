@@ -1,0 +1,74 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: pdfchat_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pdfchat}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pdfchat_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-pdfchat_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pdfchat_pgdata:/var/lib/postgresql/data
+      - ./backend/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pdfchat}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: pdfchat_backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-pdfchat}:${POSTGRES_PASSWORD:-pdfchat_secret}@db:5432/${POSTGRES_DB:-pdfchat_db}
+      SYNC_DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-pdfchat}:${POSTGRES_PASSWORD:-pdfchat_secret}@db:5432/${POSTGRES_DB:-pdfchat_db}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - pdfchat_uploads:/app/app/uploads
+      - pdfchat_chroma:/app/app/chroma_store
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8000/api/v1
+    container_name: pdfchat_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: pdfchat_pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin123}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "5050:80"
+    volumes:
+      - pdfchat_pgadmin:/var/lib/pgadmin
+
+volumes:
+  pdfchat_pgdata:
+  pdfchat_uploads:
+  pdfchat_chroma:
+  pdfchat_pgadmin:

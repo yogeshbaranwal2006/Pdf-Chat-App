@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.env
+
+# Node
+node_modules/
+dist/
+.env
+
+# App data
+backend/app/uploads/*
+!backend/app/uploads/.gitkeep
+backend/app/chroma_store/*
+!backend/app/chroma_store/.gitkeep
+
+# OS
+.DS_Store
