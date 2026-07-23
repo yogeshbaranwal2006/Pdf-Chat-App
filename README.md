@@ -214,18 +214,6 @@ Prompt (Retrieved Context + History + Question) → Gemini LLM
 - PDF validation: MIME type, magic bytes, size checks
 - Owner-scoped queries (users only see their data)
 
-## 🚀 Production Deployment
-
-**Recommended Platforms**: AWS ECS, Railway, DigitalOcean, Render
-
-**Key Changes**:
-1. Set `ENVIRONMENT=production`
-2. Use managed PostgreSQL (RDS, DigitalOcean DB)
-3. Store PDFs + ChromaDB on S3/EFS
-4. Upgrade Gemini to paid tier (20 req/day → 1000+ RPM)
-5. Enable HTTPS with SSL certificates
-6. Add background task queue (Celery) for PDF processing
-
 ## 🐛 Troubleshooting
 
 **"Something went wrong while streaming"**: Gemini API quota exceeded (20 req/day free tier). Wait 24 hours or upgrade.
